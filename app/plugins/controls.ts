@@ -295,20 +295,23 @@ const controlsService = async (
     return params
   })
 
-  watchDebounced(
-    [model, page, sortBy, sortDirection],
-    () => {
-      router.push({
-        query: routerParams.value,
-      })
-    },
-    {
-      debounce: 500,
-      maxWait: 1000,
-      deep: true,
-      immediate: true,
-    },
-  )
+  if (import.meta.client) {
+    watchDebounced(
+      [model, page, sortBy, sortDirection],
+      () => {
+        if (!route.matched.length) return
+
+        router.push({
+          query: routerParams.value,
+        })
+      },
+      {
+        debounce: 500,
+        maxWait: 1000,
+        deep: true,
+      },
+    )
+  }
 
   //
   // Fetching & data handling
