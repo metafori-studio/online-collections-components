@@ -216,7 +216,7 @@ const controlsService = async (
     return {
       ...filtersQuery.value,
       ...agg,
-      size: 10000,
+      size: 1000,
     }
   })
 
