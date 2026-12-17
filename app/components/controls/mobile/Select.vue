@@ -1,6 +1,9 @@
 <template>
   <div class="flex flex-col gap-3 serif">
     <Search v-model="searchString" />
+    <div v-if="remoteEnabled && searchString && !pending && !sortedOptions.length">
+      {{ $t('controls.select.noResults') }}
+    </div>
     <div
       v-for="option in sortedOptions"
       :key="option.value"
@@ -18,7 +21,7 @@
         />
       </div>
       <div>
-        {{ option.label }} <span class="font-sans font-bold">({{ option.count }})</span>
+        {{ option.value }} <span class="font-sans font-bold">({{ option.count }})</span>
       </div>
     </div>
   </div>
@@ -27,6 +30,7 @@
 <script setup lang="ts">
 import Search from '~/components/controls/parts/Search.vue'
 import Icon from '~/components/general/Icon.vue'
+import { useSelectOptions } from '~/composables/selectOptions'
 import { useControls } from '~/composables/controls'
 
 const props = defineProps<{
@@ -35,8 +39,9 @@ const props = defineProps<{
   default?: string[]
 }>()
 
-const { model, options } = await useControls()
-const searchString = ref('')
+const controls = await useControls()
+const { model } = controls
+const { searchString, sortedOptions, pending, remoteEnabled } = useSelectOptions(props, controls)
 
 const internalModel = computed<string[]>({
   get: () => model[props.name] ?? [],
@@ -51,29 +56,4 @@ const onToggle = (value: string) => {
     internalModel.value = [...internalModel.value, value]
   }
 }
-
-const sortedOptions = computed(() => {
-  const o = options.value?.[props.name]?.map((l: any) => ({
-    label: l.value,
-    value: l.value,
-    count: l.count,
-  }))
-
-  if (!o) {
-    return []
-  }
-
-  if (!searchString.value) {
-    return o
-  }
-
-  function removeAccents(string: string): string {
-    return string
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-  }
-
-  return o.filter((l: any) => removeAccents(l.label).includes(removeAccents(searchString.value)))
-})
 </script>
