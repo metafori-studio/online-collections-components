@@ -25,6 +25,7 @@ export interface ISetupOptions {
   type: string
   defaultValue?: boolean
   extra?: {
+    searchEndpoint?: string
     rangeKeys?: { min: string, max: string }
   }
 }
@@ -88,13 +89,14 @@ const controlsService = async (
       }
     },
 
-    select: ({ key, label }: ISetupOptions) => {
+    select: ({ key, label, extra }: ISetupOptions) => {
       const aggKey = `terms[${key}]`
       const filterKey = `filter[${key}][]`
       const routeDefault = route.query[key] ? String(route.query[key]) : null
 
       return {
         type: 'select',
+        extra,
         key,
         label,
         aggKey,
@@ -220,20 +222,23 @@ const controlsService = async (
     }
   })
 
-  const filtersQuery = computed(() => {
-    const filters = Object.keys(controls).reduce((acc, key) => {
+  function filterParamsFor(exclude?: string) {
+    return Object.keys(controls).reduce((acc, key) => {
+      if (key === exclude) return acc
       const control = controls[key]
       if (control.filter) {
         Object.assign(acc, control.filter(model[key]))
       }
       return acc
     }, {})
+  }
 
+  const filtersQuery = computed(() => {
     return {
       page: page.value,
       size: options.perPage,
       [`sort[${sortBy.value}]`]: sortDirection.value,
-      ...filters,
+      ...filterParamsFor(),
     }
   })
 
@@ -425,6 +430,7 @@ const controlsService = async (
 
   return {
     init,
+    filterParamsFor,
     model,
     controls,
 

@@ -61,10 +61,10 @@
             />
           </div>
           <div>
-            {{ option.label }} <span class="font-sans font-bold">({{ option.count }})</span>
+            {{ option.value }} <span class="font-sans font-bold">({{ option.count }})</span>
           </div>
         </div>
-        <div v-else class="py-1.5 px-3">
+        <div v-else-if="!pending" class="py-1.5 px-3">
           {{ $t('controls.select.noResults') }}
         </div>
       </div>
@@ -75,6 +75,7 @@
 <script setup lang="ts">
 import Search from '~/components/controls/parts/Search.vue'
 import Icon from '~/components/general/Icon.vue'
+import { useSelectOptions } from '~/composables/selectOptions'
 import { useControls } from '~/composables/controls'
 
 const props = defineProps<{
@@ -83,7 +84,9 @@ const props = defineProps<{
   default?: string[]
 }>()
 
-const { model, options } = await useControls()
+const controls = await useControls()
+const { model, options } = controls
+const { searchString, sortedOptions, pending } = useSelectOptions(props, controls)
 
 const internalModel = computed<string[]>({
   get: () => model[props.name] ?? [],
@@ -100,7 +103,6 @@ const onToggle = (value: string) => {
 }
 
 const isOpen = ref(false)
-const searchString = ref('')
 
 const cssClasses = computed(() => ({
   'is--active': internalModel.value.length,
@@ -109,29 +111,4 @@ const cssClasses = computed(() => ({
 }))
 
 const isDisabled = computed(() => !options.value?.[props.name]?.length)
-
-const sortedOptions = computed(() => {
-  const o = options.value?.[props.name]?.map((l: any) => ({
-    label: l.value,
-    value: l.value,
-    count: l.count,
-  }))
-
-  if (!o) {
-    return []
-  }
-
-  if (!searchString.value) {
-    return o
-  }
-
-  function removeAccents(string: string): string {
-    return string
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-  }
-
-  return o.filter((l: any) => removeAccents(l.label).includes(removeAccents(searchString.value)))
-})
 </script>
